@@ -1,9 +1,6 @@
 package at.htlle.infopoint.clients.webuntis;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -19,6 +16,13 @@ import java.util.Map;
 public class WebUntisClient {
 
     private static final Logger log = LoggerFactory.getLogger(WebUntisClient.class);
+
+    /** WebUntis-Fehlercode, wenn das angefragte Monitor-Format nicht existiert bzw. nicht freigegeben ist. */
+    private static final int UNTIS_CODE_ACCESS_NOT_ALLOWED = -8520;
+
+    /** WebUntis-Fehlercode für "Anzeigebeschränkungen erlauben keine Anzeige für das Abfragedatum". */
+    private static final int UNTIS_CODE_DISPLAY_RESTRICTED = -7004;
+
     private final WebClient webClient;
 
     public WebUntisClient(WebClient.Builder webClient) {
@@ -27,31 +31,73 @@ public class WebUntisClient {
                 .build();
     }
 
+    /**
+     * Holt die Tagesübersicht der Lehrer von WebUntis.
+     *
+     * @throws WebUntisUnavailableException wenn WebUntis einen Fehler meldet oder nicht erreichbar ist
+     */
     public JsonNode getDayOverview(String date) {
-        return safeFetchDayOverview(normalizeDate(date), "Tagesübersicht Lehre");
+        return fetchDayOverview(normalizeDate(date), "Tagesübersicht Lehre");
     }
 
     /**
      * Holt die Tagesübersicht für Klassen von WebUntis.
-     * Format: "Tagesübersicht Klassen" (analog zu Lehrerübersicht)
+     * Format: "Tagesübersicht Klass"; Fallback auf "Tagesübersicht Klassen",
+     * falls das erste Format nicht existiert.
+     *
+     * @throws WebUntisUnavailableException wenn WebUntis einen Fehler meldet oder nicht erreichbar ist
      */
     public JsonNode getClassOverview(String date) {
         String normalizedDate = normalizeDate(date);
         try {
-            return safeFetchDayOverview(normalizedDate, "Tagesübersicht Klass");
-        } catch (Exception ignored) {
-            return safeFetchDayOverview(normalizedDate, "Tagesübersicht Klassen");
+            return fetchDayOverview(normalizedDate, "Tagesübersicht Klass");
+        } catch (WebUntisUnavailableException ex) {
+            if (Integer.valueOf(UNTIS_CODE_ACCESS_NOT_ALLOWED).equals(ex.getUntisCode())) {
+                return fetchDayOverview(normalizedDate, "Tagesübersicht Klassen");
+            }
+            throw ex;
         }
     }
 
-    private JsonNode safeFetchDayOverview(String date, String format) {
+    private JsonNode fetchDayOverview(String date, String format) {
+        JsonNode response;
         try {
-            JsonNode response = fetchDayOverviewByFormat(date, format);
-            return response == null ? emptyPayload() : response;
+            response = fetchDayOverviewByFormat(date, format);
         } catch (Exception ex) {
-            log.warn("WebUntis dayoverview failed for format '{}' and date '{}': {}", format, date, ex.toString());
-            return emptyPayload();
+            log.warn("WebUntis dayoverview nicht erreichbar (format '{}', date '{}'): {}", format, date, ex.toString());
+            throw new WebUntisUnavailableException(
+                    "WebUntis ist derzeit nicht erreichbar.", null, ex.getMessage(), ex);
         }
+
+        if (response == null) {
+            log.warn("WebUntis dayoverview lieferte leere Antwort (format '{}', date '{}')", format, date);
+            throw new WebUntisUnavailableException(
+                    "WebUntis hat keine Daten geliefert.", null, "Leere Antwort", null);
+        }
+
+        // WebUntis antwortet auch bei Fehlern mit HTTP 200, aber mit { "error": { message, code } }
+        JsonNode error = response.get("error");
+        if (error != null && !error.isNull()) {
+            String untisMessage = error.path("message").asText("Unbekannter Fehler");
+            Integer untisCode = error.hasNonNull("code") ? error.get("code").asInt() : null;
+            log.warn("WebUntis-Fehler (format '{}', date '{}'): code={} message={}", format, date, untisCode, untisMessage);
+            throw new WebUntisUnavailableException(userMessageFor(untisCode), untisCode, untisMessage, null);
+        }
+
+        if (!response.has("payload")) {
+            log.warn("WebUntis-Antwort ohne 'payload' (format '{}', date '{}'): {}", format, date, response);
+            throw new WebUntisUnavailableException(
+                    "WebUntis hat keine Stundenplandaten geliefert.", null, "Antwort ohne payload", null);
+        }
+
+        return response;
+    }
+
+    private String userMessageFor(Integer untisCode) {
+        if (untisCode != null && untisCode == UNTIS_CODE_DISPLAY_RESTRICTED) {
+            return "Die Stundenplandaten sind zu dieser Zeit nicht verfügbar.";
+        }
+        return "Die Stundenplandaten konnten nicht von WebUntis geladen werden.";
     }
 
     private JsonNode fetchDayOverviewByFormat(String date, String format) {
@@ -84,15 +130,5 @@ public class WebUntisClient {
             log.warn("Invalid date '{}' for WebUntis request, fallback to '{}'", date, fallback);
             return fallback;
         }
-    }
-
-    private JsonNode emptyPayload() {
-        JsonNodeFactory factory = JsonNodeFactory.instance;
-        ObjectNode root = factory.objectNode();
-        ObjectNode payload = factory.objectNode();
-        ArrayNode rows = factory.arrayNode();
-        payload.set("rows", rows);
-        root.set("payload", payload);
-        return root;
     }
 }

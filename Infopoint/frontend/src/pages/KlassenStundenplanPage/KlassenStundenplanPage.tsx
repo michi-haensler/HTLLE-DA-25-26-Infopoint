@@ -124,7 +124,7 @@ export default function KlassenStundenplanPage() {
                         </button>
                     ))}
 
-                    {!loading && filteredClasses.length === 0 && (
+                    {!loading && !error && filteredClasses.length === 0 && (
                         <div className={styles.empty}>
                             {q.trim() ? "Keine Klassen gefunden" : "Keine Klassen vorhanden"}
                         </div>

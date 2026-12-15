@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./TeachersPage.module.css";
 import { type TeacherInfoDTO } from "../../services/Teachers";
+import { errorFromResponse } from "../../services/apiError";
 
 function todayISO(): string {
     const now = new Date();
@@ -54,8 +55,7 @@ export default function TeachersPage() {
                 });
 
                 if (!res.ok) {
-                    const text = await res.text();
-                    throw new Error(`HTTP ${res.status}: ${text}`);
+                    throw await errorFromResponse(res, "Lehrer konnten nicht geladen werden");
                 }
 
                 const data = (await res.json()) as TeacherInfoDTO[];
@@ -128,7 +128,7 @@ export default function TeachersPage() {
                         </button>
                     ))}
 
-                    {!loading && filteredTeachers.length === 0 && (
+                    {!loading && !error && filteredTeachers.length === 0 && (
                         <div className={styles.empty}>
                             {q.trim() ? "Keine Lehrer gefunden" : "Keine Lehrer vorhanden"}
                         </div>

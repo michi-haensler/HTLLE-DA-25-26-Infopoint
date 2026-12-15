@@ -1,3 +1,5 @@
+import { errorFromResponse } from "./apiError";
+
 export type ClassLesson = {
     subject: string;
     room: string;
@@ -36,7 +38,7 @@ export async function getAllClasses(date: string): Promise<ClassInfoDTO[]> {
     const params = new URLSearchParams({ date });
     const res = await fetch(`/api/v1/class-finder/all?${params}`);
     if (!res.ok) {
-        throw new Error("Class list failed");
+        throw await errorFromResponse(res, "Klassenliste konnte nicht geladen werden");
     }
     return res.json();
 }
@@ -45,7 +47,7 @@ export async function getClassDay(shortCode: string, date: string): Promise<Clas
     const params = new URLSearchParams({ shortCode, date });
     const res = await fetch(`/api/v1/class-finder/day?${params}`);
     if (!res.ok) {
-        throw new Error("Class day not found");
+        throw await errorFromResponse(res, "Klasse nicht gefunden");
     }
     return res.json();
 }
