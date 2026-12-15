@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import styles from "./TeachersPage.module.css";
 import { type TeacherInfoDTO } from "../../services/Teachers";
 import { errorFromResponse } from "../../services/apiError";
+import StatusMessage from "../../components/StatusMessage/StatusMessage";
 
 function todayISO(): string {
     const now = new Date();
@@ -19,6 +20,7 @@ export default function TeachersPage() {
     const [teachers, setTeachers] = useState<TeacherInfoDTO[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [reloadKey, setReloadKey] = useState(0);
 
     const getRoom = (t: TeacherInfoDTO): string => {
         const cs = t.currentSubject;
@@ -69,7 +71,7 @@ export default function TeachersPage() {
         })();
 
         return () => controller.abort();
-    }, [date]);
+    }, [date, reloadKey]);
 
     const query = q.toLowerCase().trim();
     const filteredTeachers = teachers.filter((t) => {
@@ -105,13 +107,18 @@ export default function TeachersPage() {
                     <span>Alle Lehrer</span>
                     {loading ? (
                         <span>Wird geladen…</span>
-                    ) : error ? (
-                        <span className={styles.error}>Fehler: {error}</span>
-                    ) : (
+                    ) : error ? null : (
                         <span>{filteredTeachers.length} Lehrer</span>
                     )}
                 </div>
 
+                {error ? (
+                    <StatusMessage
+                        title="Stundenplan nicht verfügbar"
+                        message={error}
+                        onRetry={() => setReloadKey((k) => k + 1)}
+                    />
+                ) : (
                 <div className={styles.list}>
                     {filteredTeachers.map((t) => (
                         <button
@@ -134,6 +141,7 @@ export default function TeachersPage() {
                         </div>
                     )}
                 </div>
+                )}
             </div>
         </div>
     );

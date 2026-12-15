@@ -13,5 +13,6 @@ export async function errorFromResponse(res: Response, fallback: string): Promis
     } catch {
         // Antwort war kein JSON – Fallback verwenden
     }
-    return new Error(`${fallback} (HTTP ${res.status})`);
+    console.warn(`[API] HTTP ${res.status}`);
+    return new Error(fallback);
 }

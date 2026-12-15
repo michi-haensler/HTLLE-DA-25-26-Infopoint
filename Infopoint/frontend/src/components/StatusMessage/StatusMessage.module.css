@@ -1,0 +1,81 @@
+.wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: var(--space-md, 16px);
+    padding: var(--space-2xl, 48px) var(--space-lg, 24px);
+    color: var(--color-text-primary, #fff);
+    animation: fadeIn 0.35s ease;
+}
+
+.panel {
+    width: min(1200px, 92vw);
+    flex: 0 0 auto;
+    background: var(--color-bg-elevated, #212121);
+    border-radius: var(--radius-xl, 20px);
+    box-shadow: var(--shadow-lg, 0 14px 28px rgba(0, 0, 0, 0.28));
+}
+
+.iconCircle {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--color-primary-light, rgba(70, 140, 255, 0.18));
+    color: var(--color-primary, rgba(70, 140, 255, 0.95));
+    margin-bottom: var(--space-sm, 8px);
+}
+
+.iconCircle :global(.material-icons) {
+    font-size: 48px;
+}
+
+.title {
+    margin: 0;
+    font-size: clamp(22px, 2.6vw, var(--font-size-3xl, 36px));
+    font-weight: var(--font-weight-bold, 700);
+}
+
+.message {
+    margin: 0;
+    max-width: 560px;
+    font-size: clamp(16px, 1.6vw, var(--font-size-xl, 22px));
+    line-height: 1.45;
+    color: var(--color-text-secondary, #eaeaea);
+    opacity: 0.75;
+}
+
+.retry {
+    margin-top: var(--space-md, 16px);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+    padding: 14px 28px;
+    border: none;
+    border-radius: var(--radius-lg, 16px);
+    background: var(--color-text-muted, #7e7e7e);
+    color: var(--color-text-primary, #fff);
+    font-size: var(--font-size-lg, 18px);
+    font-weight: var(--font-weight-semibold, 600);
+    cursor: pointer;
+    transition: background-color var(--transition-fast, 0.15s ease), transform var(--transition-fast, 0.15s ease);
+}
+
+.retry:hover {
+    background: #8a8a8a;
+    transform: translateY(-1px);
+}
+
+.retry:focus-visible {
+    outline: 3px solid var(--color-primary, rgba(70, 140, 255, 0.95));
+    outline-offset: 3px;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}

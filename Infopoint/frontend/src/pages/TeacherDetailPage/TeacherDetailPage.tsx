@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import styles from "./TeacherDetailPage.module.css";
 import { getTeacherDay, type TeacherDayDTO, type TeacherLessonDTO } from "../../services/Teachers";
+import StatusMessage from "../../components/StatusMessage/StatusMessage";
 
 function localISODate(): string {
     const now = new Date();
@@ -42,6 +43,7 @@ export default function TeacherDetailPage() {
     const [teacherDay, setTeacherDay] = useState<TeacherDayDTO | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
         if (!shortCode) return;
@@ -66,7 +68,7 @@ export default function TeacherDetailPage() {
         })();
 
         return () => controller.abort();
-    }, [shortCode, date]);
+    }, [shortCode, date, reloadKey]);
 
     const lessons = useMemo(() => teacherDay?.lessons ?? [], [teacherDay]);
     const isToday = date === localISODate();
@@ -93,7 +95,14 @@ export default function TeacherDetailPage() {
             <p className={styles.subtitle}>{teacherLabel}</p>
 
             {loading && <div className={styles.loadingBox}>Wird geladen…</div>}
-            {error && <div className={styles.errorBox}>Fehler: {error}</div>}
+            {error && (
+                <StatusMessage
+                    variant="panel"
+                    title="Keine Daten verfügbar"
+                    message={error}
+                    onRetry={() => setReloadKey((k) => k + 1)}
+                />
+            )}
 
             {!loading && !error && (
                 <div className={styles.timelineCard}>
